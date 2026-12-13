@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Next Stop</title>
-<meta name="description" content="A daily Wikipedia connection game. Get from one page to another in the fewest stops.">
+<meta name="description" content="A daily Wikipedia connection game. Get from one page to another in the fewest stops, by the rarest route.">
 <meta property="og:title" content="Next Stop">
-<meta property="og:description" content="One route a day. Every stop is a Wikipedia link. Fewest stops wins.">
+<meta property="og:description" content="One route a day. Every stop is a Wikipedia link. Fewest stops and the rarest route win.">
 <meta name="theme-color" content="#08090b">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%228%22 fill=%22%2308090b%22/%3E%3Cpath d=%22M10 8v16%22 stroke=%22%23c6ff3d%22 stroke-width=%222%22/%3E%3Ccircle cx=%2210%22 cy=%228%22 r=%223%22 fill=%22%2308090b%22 stroke=%22%23c6ff3d%22 stroke-width=%222%22/%3E%3Ccircle cx=%2210%22 cy=%2224%22 r=%223.5%22 fill=%22%23c6ff3d%22/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -82,6 +82,15 @@ header{display:flex;align-items:center;justify-content:space-between;padding-bot
 .score b{font-weight:300;font-size:clamp(72px,22vw,112px);line-height:.9;letter-spacing:-.06em;color:var(--acc)}
 .share{font-family:var(--mono);font-size:13px;line-height:1.7;white-space:pre-wrap;color:var(--mut);border:1px solid var(--hair);border-radius:6px;padding:14px 16px;margin:22px 0 0}
 footer{margin-top:48px;padding-top:16px;border-top:1px solid var(--hair);font-size:12px;color:var(--dim);font-family:var(--mono);letter-spacing:.03em;line-height:1.7}
+.bd{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--hair);border-bottom:1px solid var(--hair);margin:18px 0 0}
+.bd div{padding:14px 0}.bd div+div{border-left:1px solid var(--hair);padding-left:16px}
+.bd b{display:block;font-weight:400;font-size:24px;letter-spacing:-.02em}
+.rare{margin:16px 0 0;font-size:17px;letter-spacing:-.01em}.rare em{font-style:normal;color:var(--acc)}
+.crowd{margin:28px 0 0}.crowd h3{margin:0 0 10px;font-weight:500;font-size:15px}
+.bar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:9px 0;border-bottom:1px solid var(--hair);font-size:15px;color:var(--mut)}
+.bar.me{color:var(--ink)}.bar.me span:first-child::after{content:" · you";font-family:var(--mono);font-size:11px;color:var(--acc)}
+.bar i{grid-column:1/-1;height:2px;background:var(--hair);position:relative}.bar i::after{content:"";position:absolute;left:0;top:0;bottom:0;width:var(--w);background:var(--dim)}
+.bar.me i::after{background:var(--acc)}
 .in{animation:in .35s ease both}@keyframes in{from{opacity:0;transform:translateY(6px)}}
 </style>
 </head>
@@ -100,8 +109,9 @@ footer{margin-top:48px;padding-top:16px;border-top:1px solid var(--hair);font-si
 {
 const ROUTES=[["Tom Brady","TikTok"],["Pizza","Moon"],["Taylor Swift","Great Pyramid of Giza"],["Michael Jordan","Shark"],["Detroit","Mount Everest"],["Minecraft","Albert Einstein"],["McDonald's","Antarctica"],["Beyoncé","Volcano"],["Basketball","Ancient Rome"],["iPhone","Dinosaur"],["SpongeBob SquarePants","Pacific Ocean"],["Coca-Cola","Leonardo da Vinci"],["Fortnite","Napoleon"],["Kanye West","Penguin"]];
 const LAUNCH=new Date(2026,11,11),API='https://en.wikipedia.org/w/api.php';
+const DB='https://hialtuveownfywxsxvrq.supabase.co/rest/v1/rpc/submit_ride',DBK='sb_publishable_W7Cz43vyeIRShKAkDvivRw_53RyTp5Y';
 const today=new Date();today.setHours(0,0,0,0);
-const dayNo=Math.max(1,Math.round((today-LAUNCH)/864e5)+1),KEY='nextstop-v2-day-'+dayNo;
+const dayNo=Math.max(1,Math.round((today-LAUNCH)/864e5)+1),KEY='nextstop-v3-day-'+dayNo;
 const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -145,7 +155,8 @@ function intro(){
   $('st').innerHTML=`<ol class="rail"><li class="stop gap"><span class="mono k">START</span><div class="t">${esc(S.from)}</div></li><li class="stop end"><span class="mono k">DESTINATION</span><div class="t">${esc(S.to)}</div></li></ol>
   <ul class="rules"><li><span class="mono">01</span><span>Begin on the <b>${esc(S.from)}</b> Wikipedia page.</span></li>
   <li><span class="mono">02</span><span>Each stop must be a link on the page you're on.</span></li>
-  <li><span class="mono">03</span><span>Reach <b>${esc(S.to)}</b> in the fewest stops. Time breaks ties.</span></li></ul>
+  <li><span class="mono">03</span><span>Reach <b>${esc(S.to)}</b> in as few stops as you can.</span></li>
+  <li><span class="mono">04</span><span>Take a road nobody else takes. <b>Rare routes score more.</b></span></li></ul>
   <button class="go" id="go">Start the ride <span>→</span></button>`;
   $('go').onclick=()=>{S.t0=Date.now();clock=setInterval(tick,1000);go(S.from,false)};
 }
@@ -185,12 +196,18 @@ function showStop(){
     $('st').innerHTML=rail(`<div class="load"><i></i>Going back</div>`);try{S.cur=await page(prev)}catch(e){}showStop()};
 }
 
-function win(){
+const speedPts=m=>Math.round(500*Math.pow(.85,Math.max(m,2)-2));
+async function win(){
   clearInterval(clock);tick();
-  const tm=fmtT(S.secs);
+  const tm=fmtT(S.secs),stops=S.path.slice(1,-1);
+  $('st').innerHTML=rail(`<div class="load"><i></i>Comparing your route with every rider today</div>`,true);
+  let st=null;
+  if(!practice){try{const r=await fetch(DB,{method:'POST',headers:{apikey:DBK,'Content-Type':'application/json'},body:JSON.stringify({p_day:dayNo,p_stops:stops,p_moves:S.moves,p_secs:S.secs})});if(r.ok)st=await r.json()}catch(e){}}
+  const speed=st?st.speed:speedPts(S.moves),orig=st?st.originality:null,score=st?st.score:null;
   const line='●'+'─●'.repeat(Math.max(0,S.moves-1))+'─◆';
-  const txt=`Next Stop ${practice?'practice':'No. '+String(dayNo).padStart(3,'0')}\n${S.from} → ${S.to}\n${line}\n${S.moves} stop${S.moves==1?'':'s'} · ${tm}\n${location.origin+location.pathname}`;
-  const R={from:S.from,to:S.to,path:S.path,moves:S.moves,tm,txt};
+  const brag=st?(st.total>1?`rarer route than ${st.rarer_than}% of riders`:'first rider of the day'):'';
+  const txt=`Next Stop ${practice?'practice':'No. '+String(dayNo).padStart(3,'0')}\n${S.from} → ${S.to}\n${line} ${S.moves} stop${S.moves==1?'':'s'} · ${tm}\n${score!=null?score+' / 1000'+(brag?' · '+brag:''):'Speed '+speed+' / 500'}\n${location.origin+location.pathname}`;
+  const R={from:S.from,to:S.to,path:S.path,moves:S.moves,tm,txt,speed,orig,score,st,practice};
   if(!practice)store.set(KEY,R);
   done(R);
 }
@@ -198,13 +215,24 @@ function done(R){
   S=S||{};Object.assign(S,{from:R.from,to:R.to,path:R.path});setHead();
   $('moves').textContent=R.moves;$('time').textContent=R.tm;
   const mid=new Date(today);mid.setDate(mid.getDate()+1);const h=Math.max(1,Math.ceil((mid-new Date())/36e5));
-  $('st').innerHTML=`<div class="result in"><span class="mono">ARRIVED</span><div class="score"><b>${R.moves}</b><span class="mono">STOP${R.moves==1?'':'S'} · ${R.tm}</span></div></div>
-  ${rail('',true).replace('<ol class="rail">','<ol class="rail" style="margin-top:22px">')}
+  const st=R.st,mine=new Set((st&&st.mine||[]).map(x=>x.stop));
+  const big=R.score!=null?R.score:R.speed,unit=R.score!=null?'/ 1000':'/ 500 SPEED';
+  let rare='';
+  if(st){const used=(st.mine||[]).filter(x=>x.stop!=='(direct)').sort((a,b)=>a.pct-b.pct);
+    const head=st.total>1?`Your route was rarer than <em>${st.rarer_than}%</em> of today's ${st.total.toLocaleString()} riders.`:`You're the <em>first rider</em> on today's route.`;
+    rare=`<p class="rare">${head}${used.length&&st.total>1?` Only <em>${used[0].pct}%</em> went through ${esc(used[0].stop)}.`:''}</p>`}
+  else if(R.practice)rare=`<p class="rare">Practice rides aren't compared with other riders. The daily route scores originality.</p>`;
+  else rare=`<p class="rare">Couldn't reach the leaderboard, so originality wasn't scored this time.</p>`;
+  const crowd=st&&st.top&&st.top.length&&st.total>1?`<div class="crowd"><h3>How everyone rode today</h3>${st.top.map(t=>`<div class="bar ${mine.has(t.stop)?'me':''}" style="--w:${Math.max(2,t.pct)}%"><span>${esc(t.stop==='(direct)'?'Straight there':t.stop)}</span><span class="mono">${t.pct}%</span><i></i></div>`).join('')}</div>`:'';
+  $('st').innerHTML=`<div class="result in"><span class="mono">ARRIVED</span><div class="score"><b>${big}</b><span class="mono">${unit}</span></div>
+  <div class="bd"><div><span class="mono">SPEED</span><b>${R.speed}</b><span class="mono">${R.moves} STOP${R.moves==1?'':'S'} · ${R.tm}</span></div><div><span class="mono">ORIGINALITY</span><b>${R.orig!=null?R.orig:'—'}</b><span class="mono">HOW RARE YOUR ROUTE WAS</span></div></div>${rare}</div>
+  ${rail('',true).replace('<ol class="rail">','<ol class="rail" style="margin-top:26px">')}
+  ${crowd}
   <div class="share" id="sh"></div>
   <button class="go" id="cp">Copy result <span>⧉</span></button>
   <button class="go ghost" id="pr">Practice route <span>→</span></button>
   <p class="mono" style="margin-top:18px">NEXT ROUTE IN ~${h}H</p>`;
-  const last=$('st').querySelectorAll('.stop');if(last.length){last[last.length-1].classList.add('end','hit');last[last.length-1].querySelector('.k').textContent='DESTINATION'}
+  const last=$('st').querySelectorAll('.rail .stop');if(last.length){last[last.length-1].classList.add('end','hit');last[last.length-1].querySelector('.k').textContent='DESTINATION'}
   $('sh').textContent=R.txt;
   $('cp').onclick=async e=>{const b=e.currentTarget;try{await navigator.clipboard.writeText(R.txt);b.firstChild.textContent='Copied '}catch(err){b.firstChild.textContent='Select the text above '}};
   $('pr').onclick=()=>start(true);
