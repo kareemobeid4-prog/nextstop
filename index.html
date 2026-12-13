@@ -102,7 +102,7 @@ footer{margin-top:48px;padding-top:16px;border-top:1px solid var(--hair);font-si
 </header>
 <section class="head"><h1 id="title"></h1></section>
 <main id="st" aria-live="polite"></main>
-<footer>Every stop must be a link on the Wikipedia page you're on.<br>Links load live from Wikipedia · text CC BY-SA</footer>
+<footer>Every stop must be a link on the Wikipedia page you're on.<br>Links load live from Wikipedia · text CC BY-SA · <a href="privacy.html">Privacy</a></footer>
 </div>
 
 <script>
@@ -207,7 +207,9 @@ async function win(){
   const line='●'+'─●'.repeat(Math.max(0,S.moves-1))+'─◆';
   const brag=st?(st.total>1?`rarer route than ${st.rarer_than}% of riders`:'first rider of the day'):'';
   const txt=`Next Stop ${practice?'practice':'No. '+String(dayNo).padStart(3,'0')}\n${S.from} → ${S.to}\n${line} ${S.moves} stop${S.moves==1?'':'s'} · ${tm}\n${score!=null?score+' / 1000'+(brag?' · '+brag:''):'Speed '+speed+' / 500'}\n${location.origin+location.pathname}`;
-  const R={from:S.from,to:S.to,path:S.path,moves:S.moves,tm,txt,speed,orig,score,st,practice};
+  let streak=0;
+  if(!practice){const last=store.get('ns-last'),prev=store.get('ns-streak')||0;streak=last===dayNo?prev:(last===dayNo-1?prev+1:1);store.set('ns-last',dayNo);store.set('ns-streak',streak)}
+  const R={from:S.from,to:S.to,path:S.path,moves:S.moves,tm,txt:txt.replace(/\n(https?:)/,streak>1?`\n🔥 ${streak}-day streak\n$1`:'\n$1'),speed,orig,score,st,practice,streak};
   if(!practice)store.set(KEY,R);
   done(R);
 }
@@ -231,7 +233,7 @@ function done(R){
   <div class="share" id="sh"></div>
   <button class="go" id="cp">Copy result <span>⧉</span></button>
   <button class="go ghost" id="pr">Practice route <span>→</span></button>
-  <p class="mono" style="margin-top:18px">NEXT ROUTE IN ~${h}H</p>`;
+  <p class="mono" style="margin-top:18px">${R.streak>1?R.streak+'-DAY STREAK · ':''}NEXT ROUTE IN ~${h}H</p>`;
   const last=$('st').querySelectorAll('.rail .stop');if(last.length){last[last.length-1].classList.add('end','hit');last[last.length-1].querySelector('.k').textContent='DESTINATION'}
   $('sh').textContent=R.txt;
   $('cp').onclick=async e=>{const b=e.currentTarget;try{await navigator.clipboard.writeText(R.txt);b.firstChild.textContent='Copied '}catch(err){b.firstChild.textContent='Select the text above '}};

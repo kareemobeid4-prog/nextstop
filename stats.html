@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Next Stop · Stats</title>
+<style>
+:root{--bg:#08090b;--ink:#eceef1;--mut:#7c828b;--dim:#3a3f47;--hair:#1b1e23;--acc:#c6ff3d;--mono:ui-monospace,Menlo,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:720px;margin:0 auto;padding:28px 20px 64px}
+.k{font-family:var(--mono);font-size:12px;letter-spacing:.04em;color:var(--mut)}
+h1{font-weight:400;font-size:32px;letter-spacing:-.03em;margin:6px 0 22px}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--hair);border-bottom:1px solid var(--hair)}
+.tiles div{padding:16px 0}.tiles div+div{border-left:1px solid var(--hair);padding-left:16px}
+.tiles b{display:block;font-weight:300;font-size:clamp(32px,9vw,48px);letter-spacing:-.04em;color:var(--acc);line-height:1.1}
+.chart{display:flex;align-items:flex-end;gap:4px;height:160px;margin:28px 0 8px;border-bottom:1px solid var(--dim)}
+.chart i{flex:1;background:var(--dim);min-height:2px;border-radius:2px 2px 0 0}.chart i:last-child{background:var(--acc)}
+table{width:100%;border-collapse:collapse;margin-top:26px;font-size:15px}
+th{text-align:left;font-family:var(--mono);font-size:12px;font-weight:400;color:var(--mut);padding:8px 0;border-bottom:1px solid var(--dim)}
+td{padding:10px 0;border-bottom:1px solid var(--hair)}td+td,th+th{text-align:right;padding-left:12px;white-space:nowrap}
+.err{color:#ff8a7a}
+</style>
+</head>
+<body>
+<main>
+<span class="k">NEXT STOP · PRIVATE STATS</span>
+<h1>Daily riders</h1>
+<div class="tiles"><div><span class="k">TODAY</span><b id="t0">–</b></div><div><span class="k">7-DAY AVG</span><b id="t7">–</b></div><div><span class="k">ALL TIME</span><b id="ta">–</b></div></div>
+<div class="chart" id="ch"></div><span class="k" id="cl"></span>
+<table><thead><tr><th>DAY</th><th>RIDERS</th><th>AVG SCORE</th><th>AVG STOPS</th><th>BEST</th></tr></thead><tbody id="tb"></tbody></table>
+<p class="k" style="margin-top:22px">Counts riders who finished the daily route. Visitors who didn't finish will show in Google Analytics once it's connected.</p>
+</main>
+<script>
+{
+const LAUNCH=new Date(2026,11,11);
+const dateOf=d=>{const x=new Date(LAUNCH);x.setDate(x.getDate()+d-1);return x.toLocaleDateString('en-US',{month:'short',day:'numeric'})};
+const today=new Date();today.setHours(0,0,0,0);const dayNo=Math.round((today-LAUNCH)/864e5)+1;
+fetch('https://hialtuveownfywxsxvrq.supabase.co/rest/v1/rpc/daily_stats',{method:'POST',headers:{apikey:'sb_publishable_W7Cz43vyeIRShKAkDvivRw_53RyTp5Y','Content-Type':'application/json'},body:'{}'})
+.then(r=>r.json()).then(rows=>{
+  const by={};rows.forEach(r=>by[r.day]=r);
+  const g=d=>by[d]?by[d].riders:0;
+  document.getElementById('t0').textContent=g(dayNo).toLocaleString();
+  let s=0;for(let d=dayNo-6;d<=dayNo;d++)s+=g(d);document.getElementById('t7').textContent=Math.round(s/7).toLocaleString();
+  document.getElementById('ta').textContent=rows.reduce((a,r)=>a+r.riders,0).toLocaleString();
+  const days=[];for(let d=Math.max(1,dayNo-29);d<=dayNo;d++)days.push(d);
+  const mx=Math.max(1,...days.map(g));
+  document.getElementById('ch').innerHTML=days.map(d=>`<i title="${dateOf(d)}: ${g(d)}" style="height:${g(d)/mx*100}%"></i>`).join('');
+  document.getElementById('cl').textContent='LAST '+days.length+' DAYS · PEAK '+mx.toLocaleString();
+  document.getElementById('tb').innerHTML=rows.map(r=>`<tr><td>No. ${String(r.day).padStart(3,'0')} · ${dateOf(r.day)}</td><td>${Number(r.riders).toLocaleString()}</td><td>${r.avg_score}</td><td>${r.avg_stops}</td><td>${r.best}</td></tr>`).join('')||'<tr><td colspan="5" class="k">No riders yet. Share the game!</td></tr>';
+}).catch(()=>{document.querySelector('h1').insertAdjacentHTML('afterend','<p class="err">Couldn\'t load stats right now.</p>')});
+}
+</script>
+</body>
+</html>
