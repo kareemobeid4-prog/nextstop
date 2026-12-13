@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Next Stop</title>
+<meta name="description" content="A daily Wikipedia connection game. Get from one page to another in the fewest stops.">
+<meta property="og:title" content="Next Stop: the daily Wikipedia ride">
+<meta property="og:description" content="Same start and destination for everyone. Fewest stops wins.">
+<meta name="theme-color" content="#d7263d">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Crect x=%224%22 y=%2228%22 width=%2256%22 height=%228%22 rx=%224%22 fill=%22%23d7263d%22/%3E%3Ccircle cx=%2214%22 cy=%2232%22 r=%2210%22 fill=%22%23fff%22 stroke=%22%23111%22 stroke-width=%225%22/%3E%3Ccircle cx=%2250%22 cy=%2232%22 r=%2210%22 fill=%22%23111%22/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800;900&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f4f1,#121314);--card:light-dark(#fff,#1d1f21);--ink:light-dark(#111,#f2f2ee);--mut:light-dark(#62656a,#a3a7ad);--line:#d7263d;--y:#ffcc00;--rule:light-dark(#e3e3dd,#2c2f33)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Overpass,system-ui,sans-serif;overflow-x:clip}
+button,input{font:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--y);outline-offset:2px}
+.wrap{max-width:600px;margin:0 auto;padding:14px 16px 48px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.sign{background:#111;color:#fff;border-radius:14px;padding:14px 16px;display:flex;align-items:center;gap:12px;box-shadow:0 6px 0 rgba(0,0,0,.15)}
+.bullet{flex:none;width:48px;height:48px;border-radius:50%;background:var(--line);display:grid;place-items:center;font-weight:900;font-size:22px}
+.sign h1{margin:0;font-weight:900;font-size:clamp(24px,6.5vw,32px);line-height:1}
+.sign p{margin:2px 0 0;font-size:14px;color:#bbb}
+.sign>div:nth-child(2){flex:1}.sign .no{flex:none;font-weight:800;font-size:14px;background:var(--y);color:#111;border-radius:6px;padding:4px 10px;white-space:nowrap}
+.route{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px;margin:16px 0 6px}
+.route div{font-weight:900;font-size:clamp(18px,5vw,24px);line-height:1.1}
+.route div small{display:block;font-weight:600;font-size:12px;color:var(--mut)}
+.route .to{text-align:right}.route>span{font-size:22px;color:var(--line);font-weight:900}
+.map{overflow-x:auto;padding:8px 0 4px;margin:0 0 14px;scroll-behavior:smooth}
+.map svg{display:block;height:96px}
+.stat{display:flex;gap:18px;font-weight:800;font-size:14px;color:var(--mut);margin:0 0 12px}.stat b{color:var(--ink);font-size:20px}
+.card{background:var(--card);border-radius:18px;padding:20px;border:1px solid var(--rule);box-shadow:0 8px 24px rgba(0,0,0,.06)}
+.card h2{margin:0;font-weight:900;font-size:clamp(24px,6vw,30px);line-height:1.1;text-wrap:balance}
+.lbl{font-weight:800;font-size:13px;color:var(--line);margin:0 0 4px}
+.desc{color:var(--mut);margin:4px 0 14px}
+.desc a{color:var(--mut)}
+.pick input{width:100%;min-height:54px;border:3px solid var(--ink);border-radius:12px;padding:10px 14px;background:var(--card);color:var(--ink);font-size:18px;font-weight:600}
+.pick input:focus{outline:none;border-color:var(--line)}
+.sugg{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px;max-height:340px;overflow-y:auto}
+.sugg button{width:100%;text-align:left;min-height:46px;padding:10px 14px;border:2px solid var(--rule);border-radius:10px;background:transparent;color:var(--ink);font-weight:600;display:flex;align-items:center;gap:10px}
+.sugg button::before{content:"";flex:none;width:12px;height:12px;border-radius:50%;border:3px solid var(--line)}
+.sugg button:hover,.sugg button.hl{border-color:var(--line);background:color-mix(in srgb,var(--line) 8%,transparent)}
+.hint{font-size:14px;color:var(--mut);margin:10px 0 0}
+.row{display:flex;gap:10px;margin-top:14px}
+.btn{flex:1;min-height:52px;border:0;border-radius:12px;background:var(--line);color:#fff;font-weight:900;font-size:17px;box-shadow:0 4px 0 #8f1424}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #8f1424}.btn:disabled{opacity:.4;cursor:default}
+.btn.alt{background:transparent;color:var(--ink);border:2px solid var(--rule);box-shadow:none}
+.how{margin:0 0 16px;padding:0;list-style:none;display:grid;gap:10px}.how li{display:grid;grid-template-columns:36px 1fr;gap:10px}
+.how .n{width:36px;height:36px;border-radius:50%;background:#111;color:#fff;display:grid;place-items:center;font-weight:900}
+.err{background:color-mix(in srgb,var(--line) 12%,transparent);border-left:4px solid var(--line);padding:10px 12px;border-radius:8px;margin:12px 0 0;font-size:15px}
+.spin{display:inline-block;width:18px;height:18px;border:3px solid var(--rule);border-top-color:var(--line);border-radius:50%;animation:sp .7s linear infinite;vertical-align:-3px;margin-right:8px}@keyframes sp{to{transform:rotate(360deg)}}
+.big{font-weight:900;font-size:clamp(56px,17vw,88px);line-height:1;color:var(--line);text-align:center;margin:8px 0 0}
+.sub{text-align:center;font-weight:800;margin:0 0 14px}
+.path{list-style:none;margin:0 0 14px;padding:0 0 0 6px;border-left:6px solid var(--line)}
+.path li{position:relative;padding:6px 0 6px 18px;font-weight:700}.path li::before{content:"";position:absolute;left:-15px;top:11px;width:12px;height:12px;border-radius:50%;background:var(--card);border:4px solid #111}
+.path li:last-child::before{background:#111}
+.path a{color:var(--ink)}
+.share{white-space:pre-wrap;text-align:center;background:light-dark(#f1f1ec,#141517);border-radius:12px;padding:12px;font-size:15px;margin:0 0 12px}
+.note{font-size:13px;color:var(--mut);margin:18px 4px 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="sign"><div class="bullet">N</div><div><h1>Next Stop</h1><p>Ride Wikipedia from one page to another</p></div><span class="no" id="no"></span></header>
+<div class="route"><div><small>Start</small><span id="from"></span></div><span>→</span><div class="to"><small>Destination</small><span id="to"></span></div></div>
+<div class="map" id="map"><svg id="line" role="img" aria-label="Your route so far"></svg></div>
+<div class="stat"><span>Stops <b id="moves">0</b></span><span>Time <b id="time">0:00</b></span></div>
+<main class="card" id="st" aria-live="polite"></main>
+<p class="note">Early test version. Links come live from Wikipedia: each stop must be a link to another article on the page you're on. Text from Wikipedia is available under CC BY-SA. Scores are saved only on this device.</p>
+</div>
+<script>
+{
+const ROUTES=[["Tom Brady","TikTok"],["Pizza","Moon"],["Taylor Swift","Great Pyramid of Giza"],["Michael Jordan","Shark"],["Detroit","Mount Everest"],["Minecraft","Albert Einstein"],["McDonald's","Antarctica"],["Beyoncé","Volcano"],["Basketball","Ancient Rome"],["iPhone","Dinosaur"],["SpongeBob SquarePants","Pacific Ocean"],["Coca-Cola","Leonardo da Vinci"],["Fortnite","Napoleon"],["Kanye West","Penguin"]];
+const LAUNCH=new Date(2026,11,11),API='https://en.wikipedia.org/w/api.php';
+const today=new Date();today.setHours(0,0,0,0);
+const dayNo=Math.max(1,Math.round((today-LAUNCH)/864e5)+1),KEY='nextstop-day-'+dayNo;
+const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const wurl=t=>'https://en.wikipedia.org/wiki/'+encodeURIComponent(t.replace(/ /g,'_'));
+const norm=t=>t.trim().toLowerCase();
+const cache={};
+
+async function page(title){
+  if(cache[title])return cache[title];
+  let links=[],cont={},real=title,desc='',guard=0;
+  do{
+    const p=new URLSearchParams({action:'query',format:'json',formatversion:'2',origin:'*',redirects:'1',titles:title,prop:'links|description',plnamespace:'0',pllimit:'max',...cont});
+    const r=await fetch(API+'?'+p);if(!r.ok)throw new Error('net');
+    const d=await r.json();const pg=d.query&&d.query.pages&&d.query.pages[0];
+    if(!pg||pg.missing)throw new Error('missing');
+    real=pg.title;if(pg.description)desc=pg.description;
+    if(pg.links)links.push(...pg.links.map(l=>l.title));
+    cont=d.continue||null;
+  }while(cont&&++guard<20);
+  const res={title:real,desc,links:[...new Set(links)].sort((a,b)=>a.localeCompare(b))};
+  cache[title]=cache[real]=res;return res;
+}
+
+let S,practice=false,clock=null;
+function start(pr){
+  practice=pr;clearInterval(clock);
+  const [a,b]=pr?ROUTES[Math.floor(Math.random()*ROUTES.length)]:ROUTES[(dayNo-1)%ROUTES.length];
+  S={from:a,to:b,path:[a],moves:0,t0:null,secs:0,cur:null};
+  $('no').textContent=pr?'Practice':'Daily #'+dayNo;$('from').textContent=a;$('to').textContent=b;
+  $('moves').textContent='0';$('time').textContent='0:00';drawLine();intro();
+}
+function intro(){
+  $('st').innerHTML=`<p class="lbl">How to ride</p><h2>Get from ${esc(S.from)} to ${esc(S.to)}</h2><p class="desc">Same route for everyone today.</p>
+  <ol class="how"><li><span class="n">1</span><span>You start on the <b>${esc(S.from)}</b> Wikipedia page.</span></li>
+  <li><span class="n">2</span><span>Pick your next stop from the links on that page. Type to search them.</span></li>
+  <li><span class="n">3</span><span>Keep riding until you reach <b>${esc(S.to)}</b>. Fewest stops wins, and time breaks ties.</span></li></ol>
+  <div class="row"><button class="btn" id="go">All aboard</button></div>`;
+  $('go').onclick=()=>{S.t0=Date.now();clock=setInterval(tick,1000);go(S.from,false)};
+}
+function tick(){S.secs=Math.round((Date.now()-S.t0)/1000);$('time').textContent=Math.floor(S.secs/60)+':'+String(S.secs%60).padStart(2,'0')}
+
+function drawLine(fin){
+  const sv=$('line'),n=S.path.length,gap=118,x0=64,W=x0*2+gap*(fin?n-1:n)+20;
+  sv.setAttribute('viewBox',`0 0 ${W} 96`);sv.style.width=W+'px';
+  let h=`<line x1="${x0}" y1="34" x2="${x0+gap*(n-1)}" y2="34" stroke="#d7263d" stroke-width="10" stroke-linecap="round"/>`;
+  if(!fin)h+=`<line x1="${x0+gap*(n-1)}" y1="34" x2="${x0+gap*n}" y2="34" stroke="#d7263d" stroke-width="6" stroke-dasharray="4 8" opacity=".5"/>`;
+  S.path.forEach((t,i)=>{const x=x0+gap*i,last=i==n-1;const lab=t.length>16?t.slice(0,15)+'…':t;
+    h+=`<circle cx="${x}" cy="34" r="${last?13:10}" fill="${last?'#111':'#fff'}" stroke="#111" stroke-width="5"/>`;
+    h+=`<text x="${x}" y="72" text-anchor="middle" font-family="Overpass,sans-serif" font-weight="800" font-size="13" fill="currentColor">${esc(lab)}</text>`});
+  const xe=x0+gap*n;if(!fin)h+=`<circle cx="${xe}" cy="34" r="10" fill="#ffcc00" stroke="#111" stroke-width="4"/><text x="${xe}" y="72" text-anchor="middle" font-family="Overpass,sans-serif" font-weight="800" font-size="13" fill="currentColor" opacity=".6">?</text>`;
+  sv.innerHTML=h;sv.style.color='var(--ink)';const m=$('map');m.scrollLeft=m.scrollWidth;
+}
+
+async function go(title,count){
+  $('st').innerHTML=`<p><span class="spin"></span>Riding to ${esc(title)}…</p>`;
+  let pg;
+  try{pg=await page(title)}catch(e){
+    $('st').innerHTML=`<h2>Signal lost</h2><p class="err">Couldn't reach Wikipedia. Check your internet connection and try again.</p><div class="row"><button class="btn" id="re">Try again</button></div>`;
+    $('re').onclick=()=>go(title,count);return;
+  }
+  if(count){S.moves++;S.path.push(pg.title);$('moves').textContent=S.moves;drawLine()}
+  else S.path[S.path.length-1]=pg.title;
+  S.cur=pg;
+  if(norm(pg.title)===norm(S.to))return win();
+  showStop();
+}
+
+function showStop(){
+  const pg=S.cur;
+  $('st').innerHTML=`<p class="lbl">Now at stop ${S.moves}</p><h2>${esc(pg.title)}</h2>
+  <p class="desc">${pg.desc?esc(pg.desc)+' · ':''}<a href="${wurl(pg.title)}" target="_blank" rel="noopener">Read the page</a></p>
+  <div class="pick"><input id="q" placeholder="Search ${pg.links.length.toLocaleString()} links on this page" autocomplete="off" aria-label="Search links on this page"><ul class="sugg" id="sg"></ul></div>
+  <p class="hint">Destination: <b>${esc(S.to)}</b>. Press Enter to take the top match.</p>
+  <div class="row"><button class="btn alt" id="bk" ${S.path.length<2?'disabled':''}>Back one stop (+1)</button></div>`;
+  const q=$('q'),sg=$('sg');let list=[],hl=0;
+  const render=()=>{const v=norm(q.value);
+    list=v?pg.links.filter(l=>norm(l).includes(v)).sort((a,b)=>(norm(a).startsWith(v)?0:1)-(norm(b).startsWith(v)?0:1)).slice(0,30):[];
+    hl=0;sg.innerHTML=list.map((l,i)=>`<li><button data-i="${i}" class="${i==0?'hl':''}">${esc(l)}</button></li>`).join('')+(v&&!list.length?'<li class="hint">No link on this page matches that. Try another word.</li>':'');
+    sg.querySelectorAll('button').forEach(b=>b.onclick=()=>go(list[+b.dataset.i],true))};
+  q.oninput=render;
+  q.onkeydown=e=>{if(e.key==='Enter'&&list.length){e.preventDefault();go(list[hl],true)}
+    else if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(!list.length)return;hl=(hl+(e.key==='ArrowDown'?1:list.length-1))%list.length;sg.querySelectorAll('button').forEach((b,i)=>b.classList.toggle('hl',i==hl))}};
+  try{q.focus({preventScroll:true})}catch(e){}
+  $('bk').onclick=async()=>{if(S.path.length<2)return;S.path.pop();const prev=S.path[S.path.length-1];S.moves++;$('moves').textContent=S.moves;drawLine();
+    $('st').innerHTML=`<p><span class="spin"></span>Heading back…</p>`;try{S.cur=await page(prev)}catch(e){}showStop()};
+}
+
+const TIERS=[[2,'Express train'],[3,'Rush hour pro'],[4,'Smooth commute'],[6,'Scenic route'],[999,'Got lost on the subway']];
+function win(){
+  clearInterval(clock);tick();
+  const tier=TIERS.find(t=>S.moves<=t[0])[1],tm=Math.floor(S.secs/60)+':'+String(S.secs%60).padStart(2,'0');
+  const dots='🟥'.repeat(Math.max(0,S.moves-1))+'🏁';
+  const txt=`Next Stop ${practice?'practice':'#'+dayNo} 🚇\n${S.from} → ${S.to}\n${dots}\n${S.moves} stop${S.moves==1?'':'s'} · ${tm}\n${location.href}`;
+  const R={from:S.from,to:S.to,path:S.path,moves:S.moves,tm,tier,txt};
+  if(!practice)store.set(KEY,R);
+  done(R);
+}
+function done(R){
+  $('from').textContent=R.from;$('to').textContent=R.to;$('moves').textContent=R.moves;$('time').textContent=R.tm;
+  S=S||{};S.path=R.path;drawLine(true);
+  const mid=new Date(today);mid.setDate(mid.getDate()+1);const h=Math.max(1,Math.ceil((mid-new Date())/36e5));
+  $('st').innerHTML=`<p class="lbl" style="text-align:center">You made it to ${esc(R.to)}</p><p class="big">${R.moves}</p><p class="sub">stop${R.moves==1?'':'s'} · ${R.tm} · ${R.tier}</p>
+  <ol class="path">${R.path.map(t=>`<li><a href="${wurl(t)}" target="_blank" rel="noopener">${esc(t)}</a></li>`).join('')}</ol>
+  <div class="share" id="sh"></div><div class="row"><button class="btn" id="cp">Copy my result</button></div>
+  <div class="row"><button class="btn alt" id="pr">Ride a practice route</button></div><p class="hint" style="text-align:center">New route in about ${h} hour${h==1?'':'s'}.</p>`;
+  $('sh').textContent=R.txt;
+  $('cp').onclick=async e=>{try{await navigator.clipboard.writeText(R.txt);e.target.textContent='Copied!'}catch(err){e.target.textContent='Select the text above to copy'}};
+  $('pr').onclick=()=>start(true);
+}
+
+const saved=store.get(KEY);
+if(saved){$('no').textContent='Daily #'+dayNo;S={path:saved.path};done(saved)}else start(false);
+}
+</script>
+</body>
+</html>
